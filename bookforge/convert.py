@@ -1,6 +1,6 @@
 """BookForge —— 电子书 / 漫画格式转换引擎（纯标准库自研）。
 
-不含 Calibre、不依赖 poppler / unar，也不调用任何外部二进制。
+不含 Calibre / poppler / unar；唯一的外部程序是 CBR（RAR）解包用的 bsdtar。
 
     from bookforge import convert
     r = convert("漫画.cbz", "pdf")
@@ -20,7 +20,7 @@ from .pdf.writer import A4, A5, PDFWriter
 # 这里曾经还有一行 __version__ = "0.1.0"，没人引用、也没跟着发版更新，
 # 只会让人 `import bookforge.convert` 时看到个对不上的数字。删了。
 
-COMIC_INPUTS = {".cbz", ".zip", ".cbr", ".cb7", ".cbc"}
+COMIC_INPUTS = {".cbz", ".zip", ".cbr", ".rar", ".cb7", ".cbc"}
 # 漫画源（→ cbz / zip / epub / pdf）
 P0_INPUTS = {".cbz", ".zip", ".epub", ".pdf"}
 P0_TARGETS = {"cbz", "zip", "epub", "pdf"}
@@ -123,9 +123,10 @@ def read_comic(path: str | Path) -> ComicBook:
     if ext == ".mobi":
         from .formats import mobi as mobi_mod
         return mobi_mod.to_comic(path)
-    if ext in (".cbr", ".cb7", ".cbc"):
-        if ext == ".cbr":
-            raise ConvertError("CBR（RAR）不支持：RAR5 算法闭源，纯 Python 无实现")
+    if ext in (".cbr", ".rar", ".cb7", ".cbc"):
+        if ext in (".cbr", ".rar"):
+            from .formats import rar as rar_mod
+            return rar_mod.read(path)
         return cbz.read_cb7(path)
     raise ConvertError(f"不支持的源格式 {ext}")
 

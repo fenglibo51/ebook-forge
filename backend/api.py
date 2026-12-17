@@ -164,7 +164,7 @@ def health() -> dict[str, Any]:
 def capabilities() -> dict[str, Any]:
     """格式矩阵。前端据此决定哪些目标按钮该置灰。"""
     from bookforge.convert import P0_INPUTS, TEXT_INPUTS
-    comic_inputs = sorted(x.lstrip(".") for x in P0_INPUTS | {".cbr", ".cb7", ".cbc", ".mobi"})
+    comic_inputs = sorted(x.lstrip(".") for x in P0_INPUTS | {".cbr", ".rar", ".cb7", ".cbc", ".mobi"})
     text_inputs = sorted(x.lstrip(".") for x in TEXT_INPUTS)
 
     return {
@@ -178,7 +178,6 @@ def capabilities() -> dict[str, Any]:
         },
         "unsupported": [
             {"fmt": "azw3", "why": "KF8 的碎片化 HTML + FDST/INDX 表未实现"},
-            {"fmt": "cbr", "why": "RAR5 算法闭源，纯 Python 无实现"},
             {"fmt": "huff-mobi", "why": "只支持 PalmDOC 压缩的 mobi"},
         ],
         "lossy": [

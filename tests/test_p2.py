@@ -5,7 +5,7 @@
     · fb2 / docx / epub 的读 → 写 → 读 往返，段落文本必须一致
     · 互转矩阵（txt↔fb2↔docx↔epub 全部组合）
     · CB7（7z + LZMA2）→ CBZ，图片字节一致
-    · CBR 明确报错（RAR 闭源，永久不支持）
+    · CBR 目录解析 / 假 RAR 明确报错
 
 7z 样本是静态 fixture（tests/fixtures/tiny.cb7，2.4KB），不依赖 py7zr。
 """
@@ -177,13 +177,25 @@ class TestReject(unittest.TestCase):
         with self.assertRaises(ConvertError):
             convert(src, "cbz", out=d / "x.cbz")
 
-    def test_cbr_rejected(self):
+    def test_cbr_bad_magic_rejected(self):
+        """不是 RAR 的 .cbr（签名不对）要明确报错。"""
         d = Path(tempfile.mkdtemp())
         f = d / "x.cbr"
-        f.write_bytes(b"Rar!\x1a\x07\x00")
-        with self.assertRaises(ConvertError) as ctx:
+        f.write_bytes(b"not a rar file")
+        with self.assertRaises(Exception) as ctx:
             convert(f, "cbz", out=d / "y.cbz")
-        self.assertIn("RAR", str(ctx.exception))
+        self.assertIn("签名", str(ctx.exception))
+
+    def test_rar_listing_parser(self):
+        from bookforge.formats import rar
+        text = ("-rw-r--r--  0 0      0    12343997 Aug 10  2017 "
+                "[R-Princess]Vol_001/第1卷000.png\n"
+                "drwxr-xr-x  0 0      0          0 Mar 11  2021 "
+                "[R-Princess]Vol_001\n")
+        entries, ok = rar.parse_listing(text)
+        self.assertTrue(ok)
+        self.assertEqual(entries[0],
+                         ("[R-Princess]Vol_001/第1卷000.png", 12343997))
 
 
 class TestSevenZ(unittest.TestCase):

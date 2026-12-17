@@ -5,11 +5,11 @@
 
   **电子书 / 漫画格式转换，引擎是我自己写的**
 
-  不装 Calibre，不装 poppler，不装 unar —— 镜像 160 MB（Calibre 方案要 1.5 GB）
+  不装 Calibre，不装 poppler，不装 unar —— 镜像 163 MB（Calibre 方案要 1.5 GB）
 
   [![Docker](https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
-  ![外部依赖](https://img.shields.io/badge/外部依赖-0-brightgreen)
-  ![镜像](https://img.shields.io/badge/镜像-160MB-informational)
+  ![外部依赖](https://img.shields.io/badge/外部依赖-1（仅 CBR）-yellowgreen)
+  ![镜像](https://img.shields.io/badge/镜像-163MB-informational)
   [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 </div>
 
@@ -23,7 +23,7 @@
 
 市面上的方案基本都套 Calibre，一个 1.5 GB 的庞然大物，还要拉 poppler、unar、p7zip 一堆外部程序。
 
-这个项目的转换部分是从零写的 —— 解 PDF、读 EPUB、拆 MOBI、拼 ZIP，全是 Python 标准库。**没有任何外部二进制**，镜像 160 MB，拉取只要 53 MB，起容器到能转书大概 3 秒。
+这个项目的转换部分是从零写的 —— 解 PDF、读 EPUB、拆 MOBI、拼 ZIP，全是 Python 标准库。唯一的外部程序是 `bsdtar`（libarchive，3 MB），只用在 CBR（RAR 漫画）解包上 —— RAR 算法闭源，没有纯 Python 实现。镜像 163 MB，起容器到能转书大概 3 秒。
 
 ### 🖼️ 图片转完还是原样
 
@@ -67,6 +67,7 @@ python3 -m bookforge verify 原文件.cbz 转换后.pdf
 |:---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | **CBZ / ZIP** | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ |
 | **CB7 / CBC**（7z） | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ |
+| **CBR / RAR** | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ |
 | **PDF**（图片型） | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ |
 | **EPUB**（漫画） | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ |
 | **MOBI**（漫画） | ✅ | ✅ | ✅ | ✅ | ➖ | ➖ | ➖ | ➖ |
@@ -85,7 +86,6 @@ python3 -m bookforge verify 原文件.cbz 转换后.pdf
 | 格式 | 原因 |
 |:---|:---|
 | **AZW3 / KF8** | Kindle 的碎片化格式，工作量最大、收益最低 |
-| **CBR**（RAR 压缩的漫画） | RAR 算法闭源，没有纯 Python 实现 |
 | **DRM 加密书 / 加密 PDF** | 打不开 |
 | **脚注 / 多栏 / 图文环绕 / 竖排** | 排版只做到单栏 |
 
@@ -154,8 +154,8 @@ docker compose up -d
 ### 镜像版本怎么选
 
 ```
-:latest     最新正式版（当前 1.1.6）
-:1.1.6      具体版本号 —— 1.1.5 / 1.1.4 / … / 1.0.0 都留着，出问题能回滚
+:latest     最新正式版（当前 1.1.7）
+:1.1.7      具体版本号 —— 1.1.6 / 1.1.5 / … / 1.0.0 都留着，出问题能回滚
 :dev        开发构建，只推给自己用
 ```
 
@@ -308,7 +308,7 @@ print('已关闭分享模式')
 | **进度粒度** | 进度按文件算，不是按页 |
 | **OTF 字体体积** | `.otf` 能用了，但不做裁剪 —— 16 MB 的思源黑体会整份嵌进 PDF。`.ttf` 是裁剪的，几 MB 的字体嵌完只剩几 KB |
 | **DOCX 嵌图** | PNG / JPEG 原样嵌入。webp / gif 会跳过并在结果里告诉你数量 |
-| **AZW3 / CBR** | 不做。KF8 要重写整套解析，CBR 是 RAR，都得引入外部库 |
+| **AZW3** | 不做。KF8 要重写整套解析，成本太高 |
 | **大文件** | 超大合集（几个 GB）内存吃得多。建议给容器设个内存上限，让它 OOM 掉而不是拖垮整台 NAS |
 
 **PDF 渲染兜底的内存**（有些 PDF 没有无损通路，只能逐页拍成图片）：

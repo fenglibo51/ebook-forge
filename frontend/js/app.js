@@ -176,7 +176,7 @@
   };
   // 格式矩阵（和引擎保持一致）
   const TEXT_SOURCES = new Set(['txt', 'fb2', 'docx']);          // 确定是文字书
-  const COMIC_SOURCES = new Set(['cbz', 'cb7', 'cbc', 'cbr', 'zip']);  // 确定是漫画包
+  const COMIC_SOURCES = new Set(['cbz', 'cb7', 'cbc', 'cbr', 'rar', 'zip']);  // 确定是漫画包
   const TEXT_TARGETS = new Set(['txt', 'fb2', 'docx', 'epub', 'mobi', 'pdf']);
   const COMIC_TARGETS = new Set(['cbz', 'zip', 'epub', 'pdf']);
   // epub / mobi / pdf 两栖（可能是漫画也可能是小说），由后端判断，前端不预设

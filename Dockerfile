@@ -1,6 +1,6 @@
 # EbookForge —— 纯自研电子书/漫画格式转换引擎 + Web 界面
 #
-# 引擎零外部依赖（不需要 Calibre / poppler / unar / p7zip），
+# 引擎除 CBR（RAR）解包走 bsdtar 外不依赖外部程序（不要 Calibre / poppler / unar / p7zip），
 # 只有 Web 层需要 fastapi / uvicorn / python-multipart。
 #
 #   docker build -t ebook-forge .
@@ -19,6 +19,12 @@ ENV PYTHONUNBUFFERED=1 \
     EBOOKFORGE_VERSION=${VERSION}
 
 WORKDIR /app
+
+# CBR（RAR）解包：RAR 解码算法闭源，纯 Python 没有实现，靠 bsdtar（libarchive-tools）。
+# 这是镜像里唯一的外部程序，约 +3 MB。
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libarchive-tools \
+ && rm -rf /var/lib/apt/lists/*
 
 # Web 层依赖（国内 NAS 直连 pypi 常常超时，默认走清华源；要换就 --build-arg）
 ARG PIP_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple
