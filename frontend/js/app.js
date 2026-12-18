@@ -274,14 +274,33 @@
   async function addFiles(fileList) {
     const files = [...fileList];
     if (!files.length) return;
-    toast(`正在上传 ${files.length} 个文件…`);
+    // 分批上传：接口单次有文件数 / 总体积上限，一次选几百个也得能传完。
+    // 每批 ≤10 个且 ≤512MB（分享接口单次上限就是 10 个文件）。
+    const batches = [];
+    let cur = [], curBytes = 0;
+    for (const f of files) {
+      const sz = f.size || 0;
+      if (cur.length && (cur.length >= 10 || curBytes + sz > 512 * 1024 * 1024)) {
+        batches.push(cur); cur = []; curBytes = 0;
+      }
+      cur.push(f); curBytes += sz;
+    }
+    if (cur.length) batches.push(cur);
+
+    let done = 0, added = 0;
     try {
-      const r = await API.upload(files);
-      queue.push(...r.files.map(f => ({ ...f, source: 'upload' })));
-      renderFiles(); renderQueue(); updateFmtState();
-      toast(`已加入 ${r.files.length} 个文件`);
+      for (const b of batches) {
+        toast(`正在上传 ${done + 1}–${done + b.length} / ${files.length} …`);
+        const r = await API.upload(b);
+        queue.push(...r.files.map(f => ({ ...f, source: 'upload' })));
+        added += r.files.length;
+        done += b.length;
+        renderFiles(); renderQueue(); updateFmtState();
+      }
+      toast(`已加入 ${added} 个文件`);
     } catch (e) {
-      toast('上传失败：' + (e.message || e), 'fail');
+      const tail = added ? `（已加入 ${added} 个）` : '';
+      toast('上传失败' + tail + '：' + (e.message || e), 'fail');
     }
   }
 

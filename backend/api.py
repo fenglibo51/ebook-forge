@@ -26,8 +26,12 @@ MB = 1024 * 1024
 MAX_UPLOAD_MB = int(os.environ.get("EBOOKFORGE_MAX_UPLOAD_MB", "8192"))
 # 单文件：电子书几十上百 MB 常见，1 GB 足够；再大引擎整本读内存也扛不住
 MAX_FILE_MB = int(os.environ.get("EBOOKFORGE_MAX_FILE_MB", "1024"))
-MAX_FILES_UPLOAD = int(os.environ.get("EBOOKFORGE_MAX_FILES_UPLOAD", "10"))
-MAX_FILES_TASK = int(os.environ.get("EBOOKFORGE_MAX_FILES_TASK", "10"))
+# 管理端（自己人 / 内网）批量上限：能一次勾几百个文件一起转。
+# 分享访客是公网来的，仍然收紧到 10，避免一条链接把队列占满。
+MAX_FILES_UPLOAD = int(os.environ.get("EBOOKFORGE_MAX_FILES_UPLOAD", "200"))
+MAX_FILES_TASK = int(os.environ.get("EBOOKFORGE_MAX_FILES_TASK", "2000"))
+SHARE_MAX_FILES_UPLOAD = int(os.environ.get("EBOOKFORGE_SHARE_MAX_FILES_UPLOAD", "10"))
+SHARE_MAX_FILES_TASK = int(os.environ.get("EBOOKFORGE_SHARE_MAX_FILES_TASK", "10"))
 MAX_QUEUE = int(os.environ.get("EBOOKFORGE_MAX_QUEUE", "10"))
 # 单会话 / 单链接的在途任务上限。只防「一个人占满全局队列」，
 # 不影响正常用户 —— 一个人同时排两个转换任务已经很少见了。
@@ -197,8 +201,9 @@ async def _do_upload(files: list[UploadFile], token: str = "", sid: str = "") ->
          改成 `open("xb")`（O_EXCL）一旦撞名就抛错重来，天然排他。
     原始文件名只作为展示用，存在 uploads.json 里。
     """
-    if len(files) > MAX_FILES_UPLOAD:
-        raise HTTPException(413, f"一次最多传 {MAX_FILES_UPLOAD} 个文件，这次给了 {len(files)} 个")
+    max_files = SHARE_MAX_FILES_UPLOAD if token else MAX_FILES_UPLOAD
+    if len(files) > max_files:
+        raise HTTPException(413, f"一次最多传 {max_files} 个文件，这次给了 {len(files)} 个")
 
     # 配额凭据：边写边准入，并发上传不可能一起越过上限
     ticket = uploads.begin(token, sid)
@@ -666,8 +671,8 @@ def share_create_job(body: JobIn, t: str = Query(...), sid: str = Query(...)) ->
         raise HTTPException(400, "缺少会话标识")
     if not body.files:
         raise HTTPException(400, "没有文件")
-    if len(body.files) > MAX_FILES_TASK:
-        raise HTTPException(413, f"单个任务最多 {MAX_FILES_TASK} 个文件")
+    if len(body.files) > SHARE_MAX_FILES_TASK:
+        raise HTTPException(413, f"单个任务最多 {SHARE_MAX_FILES_TASK} 个文件")
 
     # ⚠️ 访客只能处理「自己上传的」文件。
     # 早先只检查路径在 UPLOAD_DIR 内 —— 那只能证明文件在公共上传目录里，
